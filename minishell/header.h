@@ -22,6 +22,11 @@
 #include <sys/wait.h>
 #include <signal.h>
 #include <errno.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <limits.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 
