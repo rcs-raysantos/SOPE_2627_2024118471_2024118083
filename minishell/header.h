@@ -51,6 +51,9 @@
 /** @brief Número máximo de argumentos suportados por comando (incluindo o nome e o `NULL` final). */
 #define MAXARGS 10
 
+/** @brief Tamanho do Buffer */
+#define TAM_BUFFER 32
+
 /**
  * @struct command
  * @brief Representa um comando individual e os respetivos atributos de execução.
@@ -74,6 +77,14 @@ typedef struct command {
  * @brief Ponteiro global para o início da lista ligada de comandos atual.
  */
 extern CMD *command_list;
+
+typedef struct {
+    char *caminho_origem;
+    char *caminho_destino;
+    int fim; /* 1 = sinal para a thread consumidora terminar, 0 = ficheiro normal */
+} TAREFA;
+
+TAREFA buffer[TAM_BUFFER];
 
 /**
  * @brief Insere uma nova estrutura `CMD` na lista de comandos.
