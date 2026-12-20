@@ -168,7 +168,7 @@ void builtin_pbackup(CMD *cmd) {
     pos_ler = 0;
     pasta_origem_inicial = cmd->argv[1];
     pasta_destino_inicial = cmd->argv[2];
-    total_consumidores = num_threads;
+    total_consumidores = 0;
 
 
     if (sem_init(&trinco, 0, 1) < 0 || //trinco começa aberto (1)
@@ -185,18 +185,35 @@ void builtin_pbackup(CMD *cmd) {
         return;
     }
 
-    if (pthread_create(&id_produtor, NULL, thread_produtora, NULL) != 0) { //1 thread produtora
-        perror("pthread_create");
-    }
-
+    int criadas = 0;
     for (int i = 0; i < num_threads; i++) {
-        if (pthread_create(&id_produtor, NULL, thread_produtora, NULL) != 0) { //N threads consumidoras
+        if (pthread_create(&ids_consumidores[i], NULL, thread_consumidora, NULL) != 0) { //N threads consumidoras
             perror("pthread_create");
+            break;
         }
+        criadas++;
     }
 
-    pthread_join(id_produtor, NULL); //espera a thread produtora terminar
-    for (int i = 0; i < num_threads; i++) {
+    if (criadas == 0) {
+        printf("Erro: Nenhuma thread consumidora foi criada.\n");
+        free(ids_consumidores);
+        sem_destroy(&trinco);
+        sem_destroy(&pode_produzir);
+        sem_destroy(&pode_consumir);
+        return;
+    }
+    total_consumidores = criadas;
+
+    int erro =0;
+
+    if (pthread_create(&id_produtor, NULL, thread_produtora, NULL) != 0) {
+        perror("pthread_create");
+        erro = 1;
+        for (int i = 0; i < criadas; i++) colocar_no_buffer(NULL, NULL, 1);
+    } else {
+        pthread_join(id_produtor, NULL); //espera a thread produtora terminar
+    }
+    for (int i = 0; i < criadas; i++) {
         pthread_join(ids_consumidores[i], NULL); //espera as threads consumidoras terminarem
     }
 
@@ -205,5 +222,11 @@ void builtin_pbackup(CMD *cmd) {
     sem_destroy(&pode_produzir);
     sem_destroy(&pode_consumir);
 
-    printf(">>>>> Backup concluido!!! <<<<<\n");
+    if (erro) {
+        printf("Erro: Falha na execução do backup.\n");
+        return;
+
+    } else { 
+            printf(">>>>> Backup concluido!!! <<<<<\n");
+    }
 }
