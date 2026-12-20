@@ -14,6 +14,7 @@ void builtin_help(void){
     printf("history -> Apresenta a lista dos ultimos comandos introduzidos.\n");
     printf("echo -> Apresenta no ecra o texto indicado como argumento.\n");
     printf("help -> Apresenta este menu de ajuda.\n"); // --> retirar?? <--
+    printf("pbackup -> Guarda os ficheiros ");
 }
 
 /**
@@ -99,7 +100,7 @@ void builtin_echo(CMD *cmd){
  * @brief Identifica e executa um comando interno da minishell.
  *
  * Verifica se o nome do comando (`cmd->name`) corresponde a um dos comandos
- * internos suportados (`cd`, `pwd`, `echo`, `history`, `help` ou `exit`) e
+ * internos suportados (`cd`, `pwd`, `echo`, `history`, `help`, `exit` ou `pbackup`) e
  * invoca a respetiva função.
  *
  * @param cmd Ponteiro para a estrutura `CMD` do comando a avaliar/executar.
@@ -135,6 +136,11 @@ int execute_int(CMD *cmd){ // 1 = é interno | 0 = é externo
 
     if(strcmp(cmd->name, "exit") == 0){
         return -1; //sinal para terminar!
+    }
+
+    if(strcmp(cmd->name, "pbackup") == 0){
+        builtin_pbackup(cmd);
+        return 1;
     }
 
     return 0; 
@@ -383,7 +389,7 @@ int execute_pipe(void){
 static int is_builtin(const char *name){
     return strcmp(name, "cd") == 0 || strcmp(name, "pwd") == 0 ||
            strcmp(name, "echo") == 0 || strcmp(name, "history") == 0 ||
-           strcmp(name, "help") == 0 || strcmp(name, "exit") == 0;
+           strcmp(name, "help") == 0 || strcmp(name, "exit") == 0; || strcmp(name, "pbackup") == 0;
 }
 
 /**
