@@ -92,7 +92,8 @@ int main(void) {
             break; // sai do loop para encerrar o programa
         }
     }
-    
+    indexer_wait(); // espera por um indexer ainda a correr
+
     clear_history();
     return 0;
 }

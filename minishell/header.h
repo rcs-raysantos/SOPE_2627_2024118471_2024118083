@@ -156,3 +156,5 @@ void reset_signals_child(void);
 
 void builtin_pbackup(CMD *cmd);
 void builtin_indexer(CMD *cmd);
+void indexer_wait(void);
+
