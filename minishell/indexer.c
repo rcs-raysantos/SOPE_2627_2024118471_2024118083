@@ -3,60 +3,71 @@
 #define MAX_THREADS 64
 #define MAX_EXTS 100
 
-char ext_names[MAX_EXTS][32]; /* ex.: ".c", ".h" */
-long ext_counts[MAX_EXTS];    /* quantos ficheiros de cada */
-int num_exts = 0;             /* quantas extensões diferentes já vimos */
-char root_path[1024];   /* pasta pedida pelo utilizador */
-int num_threads = 1;    /* número de threads de trabalho */
-long total_files = 0;      /* número de ficheiros */
-long total_dirs = 0;       /* número de pastas */
-long long total_bytes = 0; /* soma dos tamanhos */
+char root_path[1024];
+int num_threads = 1;
 
-/* Soma 1 à extensão deste ficheiro */
+long total_files = 0;
+long total_dirs = 0;
+long long total_bytes = 0;
+
+char ext_names[MAX_EXTS][32];
+long ext_counts[MAX_EXTS];
+int num_exts = 0;
+
+sem_t lock_totals;
+sem_t lock_exts;
+
 void count_extension(const char *name) {
-    const char *ext = strrchr(name, '.');   /* último '.' do nome */
-    if (ext == NULL || ext == name) {       /* sem ponto, ou ficheiro oculto (".bashrc") */
+    const char *ext = strrchr(name, '.');
+    if (ext == NULL || ext == name) {
         ext = "(sem extensao)";
     }
 
+    sem_wait(&lock_exts);
+
     int i;
-    for (i = 0; i < num_exts; i++) {        /* já existe na tabela? */
+    for (i = 0; i < num_exts; i++) {
         if (strcmp(ext_names[i], ext) == 0) {
             break;
         }
     }
 
     if (i < num_exts) {
-        ext_counts[i]++;                    /* sim: soma 1 */
-    } else if (num_exts < MAX_EXTS) {       /* não: acrescenta no fim */
+        ext_counts[i]++;
+    } else if (num_exts < MAX_EXTS) {
         snprintf(ext_names[i], sizeof(ext_names[i]), "%s", ext);
         ext_counts[i] = 1;
         num_exts++;
     }
+
+    sem_post(&lock_exts);
 }
 
-/* Analisa um caminho: se for ficheiro conta-o; se for pasta conta-a e entra nela */
 void analyze(const char *path, const char *name) {
-    count_extension(name);
     struct stat info;
 
-    /* lstat = stat que não segue atalhos (evita ciclos infinitos) */
     if (lstat(path, &info) < 0) {
         perror(path);
         return;
     }
 
-    if (S_ISREG(info.st_mode)) {          /* é um ficheiro */
+    if (S_ISREG(info.st_mode)) {
+        sem_wait(&lock_totals);
         total_files++;
         total_bytes += info.st_size;
+        sem_post(&lock_totals);
+
+        count_extension(name);
         return;
     }
 
-    if (!S_ISDIR(info.st_mode)) {         /* nem ficheiro nem pasta: ignora */
+    if (!S_ISDIR(info.st_mode)) {
         return;
     }
 
-    total_dirs++;                         /* é uma pasta */
+    sem_wait(&lock_totals);
+    total_dirs++;
+    sem_post(&lock_totals);
 
     DIR *dir = opendir(path);
     if (dir == NULL) {
@@ -66,42 +77,70 @@ void analyze(const char *path, const char *name) {
 
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL) {
-        /* saltar "." (a própria pasta) e ".." (a pasta de cima) */
         if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
             continue;
         }
         char next[2048];
         snprintf(next, sizeof(next), "%s/%s", path, entry->d_name);
-        analyze(next, entry->d_name);     /* recursão */
+        analyze(next, entry->d_name);
     }
 
-    closedir(dir);
+    if (closedir(dir) < 0) {
+        perror("closedir");
+    }
 }
+
+void *worker_thread(void *arg) {
+    int my_id = *(int *)arg;
+
+    DIR *dir = opendir(root_path);
+    if (dir == NULL) {
+        perror(root_path);
+        return NULL;
+    }
+
+    struct dirent *entry;
+    int i = 0;
+    while ((entry = readdir(dir)) != NULL) {
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+            continue;
+        }
+        if (i % num_threads == my_id) {
+            char path[2048];
+            snprintf(path, sizeof(path), "%s/%s", root_path, entry->d_name);
+            analyze(path, entry->d_name);
+        }
+        i++;
+    }
+
+    if (closedir(dir) < 0) {
+        perror("closedir");
+    }
+    return NULL;
+}
+
 void builtin_indexer(CMD *cmd) {
-    /* 1. tem de haver uma pasta */
     if (cmd->argv[1] == NULL) {
         printf("Uso correto: indexer <diretoria> [-t num_threads]\n");
         return;
     }
 
-    /* 2. ler o -t (opcional) */
     int n = 1;
     if (cmd->argv[2] != NULL) {
         if (strcmp(cmd->argv[2], "-t") != 0 || cmd->argv[3] == NULL) {
             printf("Uso correto: indexer <diretoria> [-t num_threads]\n");
             return;
         }
-        n = atoi(cmd->argv[3]);   /* converte texto em número ("4" -> 4) */
+        n = atoi(cmd->argv[3]);
         if (n < 1 || n > MAX_THREADS) {
             printf("Erro: o numero de threads deve estar entre 1 e %d.\n", MAX_THREADS);
             return;
         }
     }
 
-    /* 3. a pasta existe e é uma diretoria? */
     struct stat info;
     if (stat(cmd->argv[1], &info) < 0) {
-        perror(cmd->argv[1]);     /* ex.: "xpto: No such file or directory" */
+        perror(cmd->argv[1]);
         return;
     }
     if (!S_ISDIR(info.st_mode)) {
@@ -109,19 +148,52 @@ void builtin_indexer(CMD *cmd) {
         return;
     }
 
-    /* guardar para os próximos passos */
     snprintf(root_path, sizeof(root_path), "%s", cmd->argv[1]);
     num_threads = n;
-
-    printf("OK: pasta=%s threads=%d\n", root_path, num_threads);
     total_files = 0;
     total_dirs = 0;
     total_bytes = 0;
     num_exts = 0;
 
-    analyze(root_path, root_path);
-    total_dirs--;   /* não contar a própria pasta raiz */
+    if (sem_init(&lock_totals, 0, 1) < 0) {
+        perror("sem_init");
+        return;
+    }
+    if (sem_init(&lock_exts, 0, 1) < 0) {
+        perror("sem_init");
+        if (sem_destroy(&lock_totals) < 0) {
+            perror("sem_destroy");
+        }
+        return;
+    }
 
+    pthread_t threads[MAX_THREADS];
+    int ids[MAX_THREADS];
+    int created = 0;
+
+    for (int i = 0; i < num_threads; i++) {
+        ids[i] = i;
+        if (pthread_create(&threads[i], NULL, worker_thread, &ids[i]) != 0) {
+            perror("pthread_create");
+            break;
+        }
+        created++;
+    }
+
+    for (int i = 0; i < created; i++) {
+        if (pthread_join(threads[i], NULL) != 0) {
+            perror("pthread_join");
+        }
+    }
+
+    if (sem_destroy(&lock_totals) < 0) {
+        perror("sem_destroy");
+    }
+    if (sem_destroy(&lock_exts) < 0) {
+        perror("sem_destroy");
+    }
+
+    printf("Pasta:     %s (%d threads)\n", root_path, num_threads);
     printf("Ficheiros: %ld\n", total_files);
     printf("Pastas:    %ld\n", total_dirs);
     printf("Bytes:     %lld\n", total_bytes);
