@@ -92,7 +92,9 @@ void analyze(const char *path, const char *name) {
         analyze(next, entry->d_name);     /* recursão */
     }
 
-    closedir(dir);
+        if (closedir(dir) < 0) {
+        perror("closedir");
+    }
 }
 
 /* Thread de trabalho: trata as entradas da pasta raiz que lhe pertencem */
@@ -119,7 +121,9 @@ void *worker_thread(void *arg) {
         i++;
     }
 
-    closedir(dir);
+    if (closedir(dir) < 0) {
+        perror("closedir");
+    }
     return NULL;
 }
 

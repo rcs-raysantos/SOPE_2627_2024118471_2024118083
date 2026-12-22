@@ -14,7 +14,8 @@ void builtin_help(void){
     printf("history -> Apresenta a lista dos ultimos comandos introduzidos.\n");
     printf("echo -> Apresenta no ecra o texto indicado como argumento.\n");
     printf("help -> Apresenta este menu de ajuda.\n"); // --> retirar?? <--
-    printf("pbackup -> Guarda os ficheiros ");
+    printf("pbackup <origem> <destino> -j <n> -> Copia em paralelo os ficheiros da origem para o destino.\n");
+    printf("indexer <diretoria> [-t n] -> Indexa a diretoria em background e mostra estatisticas.\n");
 }
 
 /**

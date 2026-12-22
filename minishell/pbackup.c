@@ -81,8 +81,9 @@ void percorrer_pastas(const char *origem_atual, const char *destino_atual) {
             colocar_no_buffer(prox_origem, prox_destino, 0);
         }
     }
-
-    closedir(pasta);
+    if (closedir(pasta) < 0) {
+        perror("closedir");
+    }
 }
 
 void *thread_produtora(void *arg) {
@@ -126,9 +127,12 @@ void copiar_ficheiro(const char *origem, const char *destino) {
     if (bytes_lidos < 0) {
         perror("read");
     }
-
-    close(fd_origem);
-    close(fd_destino);
+    if (close(fd_origem) < 0) {
+        perror("close");
+    }
+    if (close(fd_destino) < 0) {
+        perror("close");
+    }
 }
 
 void *thread_consumidora(void *arg) {
@@ -165,7 +169,15 @@ void builtin_pbackup(CMD *cmd) {
         printf("Erro: O numero de threads deve ser maior que 0.\n");
         return;
     }
-
+    struct stat info;
+    if (stat(cmd->argv[1], &info) < 0) {   /* a origem existe? */
+        perror(cmd->argv[1]);
+        return;
+    }
+    if (!S_ISDIR(info.st_mode)) {           /* e é uma pasta? */
+        printf("Erro: %s nao e uma diretoria.\n", cmd->argv[1]);
+        return;
+    }
     pos_escrever = 0;
     pos_ler = 0;
     pasta_origem_inicial = cmd->argv[1];
@@ -184,6 +196,9 @@ void builtin_pbackup(CMD *cmd) {
     pthread_t *ids_consumidores = malloc((size_t)num_threads * sizeof(pthread_t));
     if (ids_consumidores == NULL) {
         perror("malloc");
+        sem_destroy(&trinco);
+        sem_destroy(&pode_produzir);
+        sem_destroy(&pode_consumir);
         return;
     }
 
