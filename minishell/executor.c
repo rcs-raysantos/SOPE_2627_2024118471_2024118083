@@ -142,6 +142,10 @@ int execute_int(CMD *cmd){ // 1 = é interno | 0 = é externo
         builtin_pbackup(cmd);
         return 1;
     }
+    if(strcmp(cmd->name, "indexer") == 0){
+        builtin_indexer(cmd);
+        return 1;
+    }
 
     return 0; 
 }
@@ -389,7 +393,7 @@ int execute_pipe(void){
 static int is_builtin(const char *name){
     return strcmp(name, "cd") == 0 || strcmp(name, "pwd") == 0 ||
            strcmp(name, "echo") == 0 || strcmp(name, "history") == 0 ||
-           strcmp(name, "help") == 0 || strcmp(name, "exit") == 0 || strcmp(name, "pbackup") == 0;
+           strcmp(name, "help") == 0 || strcmp(name, "exit") == 0 || strcmp(name, "pbackup") == 0 || strcmp(name, "indexer") == 0;
 }
 
 /**

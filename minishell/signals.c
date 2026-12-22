@@ -47,7 +47,7 @@ static void sigint_handler(int sig){
 void setup_signals(void){
     struct sigaction sa;
 
-    sa.sa_handler = trata_sigchld;
+    sa.sa_handler = sigchld_handler;
     sigemptyset(&sa.sa_mask);
     sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
 
@@ -55,7 +55,7 @@ void setup_signals(void){
         perror("sigaction: SIGCHLD");
     }
 
-    if(signal(SIGINT, trata_sigint) == SIG_ERR){ // ctrl+c
+    if(signal(SIGINT, sigint_handler) == SIG_ERR){ // ctrl+c
         perror("signal: SIGINT");
     }
 

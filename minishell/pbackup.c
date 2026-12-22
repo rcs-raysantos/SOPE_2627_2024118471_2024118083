@@ -1,5 +1,7 @@
 #include "header.h"
 
+TAREFA buffer[TAM_BUFFER]; 
+
 int pos_escrever = 0;
 int pos_ler = 0;
 

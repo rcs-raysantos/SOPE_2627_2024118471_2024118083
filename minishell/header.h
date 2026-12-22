@@ -84,7 +84,7 @@ typedef struct {
     int fim; /* 1 = sinal para a thread consumidora terminar, 0 = ficheiro normal */
 } TAREFA;
 
-TAREFA buffer[TAM_BUFFER];
+extern TAREFA buffer[TAM_BUFFER];
 
 /**
  * @brief Insere uma nova estrutura `CMD` na lista de comandos.
@@ -153,3 +153,6 @@ void setup_signals(void);
  * @brief Repõe os manipuladores de sinais para o comportamento padrão nos processos filhos.
  */
 void reset_signals_child(void);
+
+void builtin_pbackup(CMD *cmd);
+void builtin_indexer(CMD *cmd);
