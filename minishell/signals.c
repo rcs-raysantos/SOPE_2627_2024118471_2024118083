@@ -46,21 +46,27 @@ static void sigint_handler(int sig){
  */
 void setup_signals(void){
     struct sigaction sa;
+     sigemptyset(&sa.sa_mask);
 
-    sa.sa_handler = trata_sigchld;
-    sigemptyset(&sa.sa_mask);
+    /* SIGCHLD: recolhe os filhos terminados (evita zombies) */
+    sa.sa_handler = sigchld_handler;
     sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
-
     if(sigaction(SIGCHLD, &sa, NULL) < 0){
         perror("sigaction: SIGCHLD");
     }
 
-    if(signal(SIGINT, trata_sigint) == SIG_ERR){ // ctrl+c
-        perror("signal: SIGINT");
+    /* SIGINT (Ctrl+C): limpa a linha e mostra novo prompt */
+    sa.sa_handler = sigint_handler;
+    sa.sa_flags = SA_RESTART;
+    if(sigaction(SIGINT, &sa, NULL) < 0){ // ctrl+c
+        perror("sigaction: SIGINT");
     }
 
-    if(signal(SIGTSTP, SIG_IGN) == SIG_ERR){ // ctrl+z
-        perror("signal: SIGTSTP");
+     /* SIGTSTP (Ctrl+Z): ignorado, a shell não pode ser suspensa */
+    sa.sa_handler = SIG_IGN;
+    sa.sa_flags = 0;
+    if(sigaction(SIGTSTP, &sa, NULL) < 0){ // ctrl+z
+        perror("sigaction: SIGTSTP");
     }
 }
 

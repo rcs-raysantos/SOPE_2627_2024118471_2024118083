@@ -14,7 +14,8 @@ void builtin_help(void){
     printf("history -> Apresenta a lista dos ultimos comandos introduzidos.\n");
     printf("echo -> Apresenta no ecra o texto indicado como argumento.\n");
     printf("help -> Apresenta este menu de ajuda.\n"); // --> retirar?? <--
-    printf("pbackup -> Guarda os ficheiros ");
+    printf("pbackup <origem> <destino> -j <n> -> Copia em paralelo os ficheiros da origem para o destino.\n");
+    printf("indexer <diretoria> [-t n] -> Indexa a diretoria em background e mostra estatisticas.\n");
 }
 
 /**
@@ -140,6 +141,10 @@ int execute_int(CMD *cmd){ // 1 = é interno | 0 = é externo
 
     if(strcmp(cmd->name, "pbackup") == 0){
         builtin_pbackup(cmd);
+        return 1;
+    }
+    if(strcmp(cmd->name, "indexer") == 0){
+        builtin_indexer(cmd);
         return 1;
     }
 
@@ -389,7 +394,7 @@ int execute_pipe(void){
 static int is_builtin(const char *name){
     return strcmp(name, "cd") == 0 || strcmp(name, "pwd") == 0 ||
            strcmp(name, "echo") == 0 || strcmp(name, "history") == 0 ||
-           strcmp(name, "help") == 0 || strcmp(name, "exit") == 0; || strcmp(name, "pbackup") == 0;
+           strcmp(name, "help") == 0 || strcmp(name, "exit") == 0 || strcmp(name, "pbackup") == 0 || strcmp(name, "indexer") == 0;
 }
 
 /**

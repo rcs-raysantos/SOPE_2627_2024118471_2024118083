@@ -7,7 +7,7 @@ LDFLAGS = -lreadline
 TARGET = minishell
 
 # Ficheiros de código fonte e objetos
-SRCS = main.c parse.c executor.c signals.c pbackup.c
+SRCS = main.c parse.c executor.c signals.c pbackup.c indexer.c
 OBJS = $(SRCS:.c=.o)
 HEADERS = header.h
 
